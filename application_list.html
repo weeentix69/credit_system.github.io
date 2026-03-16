@@ -1,0 +1,155 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}Несие өтініштері - Несие Қабілеттілігін Бағалау Жүйесі{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-0"><i class="bi bi-file-text me-2"></i>Несие өтініштері</h2>
+                <p class="text-muted mb-0">Барлық несие өтініштерін қарау және басқару</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'application_create' %}" class="btn btn-primary">
+                    <i class="bi bi-file-plus me-2"></i>Жаңа өтініш
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Сүзгілеу -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Мәртебе</label>
+                    <select class="form-select" name="status">
+                        <option value="">Барлығы</option>
+                        {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Несие түрі</label>
+                    <select class="form-select" name="credit_type">
+                        <option value="">Барлығы</option>
+                        {% for value, label in credit_type_choices %}
+                            <option value="{{ value }}" {% if selected_credit_type == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel me-2"></i>Сүзгілеу
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Өтініштер кестесі -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Барлық өтініштер ({{ applications|length }})</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Клиент</th>
+                            <th>Несие түрі</th>
+                            <th>Сомасы</th>
+                            <th>Мерзімі</th>
+                            <th>Айлық төлем</th>
+                            <th>Мәртебе</th>
+                            <th>Ұпай</th>
+                            <th>Күні</th>
+                            <th>Әрекеттер</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app in applications %}
+                        <tr>
+                            <td>{{ app.id }}</td>
+                            <td>
+                                <a href="{% url 'client_detail' app.client.pk %}" class="text-decoration-none">
+                                    {{ app.client.full_name }}
+                                </a>
+                            </td>
+                            <td>{{ app.get_credit_type_display }}</td>
+                            <td>{{ app.amount|floatformat:0 }} ₸</td>
+                            <td>{{ app.term_months }} ай</td>
+                            <td>{{ app.monthly_payment|floatformat:0 }} ₸</td>
+                            <td>
+                                {% if app.status == 'approved' %}
+                                    <span class="badge bg-success">Бекітілді</span>
+                                {% elif app.status == 'rejected' %}
+                                    <span class="badge bg-danger">Бас тартылды</span>
+                                {% elif app.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">Қаралуда</span>
+                                {% else %}
+                                    <span class="badge bg-info">{{ app.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if app.assessment %}
+                                    <span class="badge 
+                                        {% if app.assessment.credit_score >= 800 %}bg-success
+                                        {% elif app.assessment.credit_score >= 650 %}bg-info
+                                        {% elif app.assessment.credit_score >= 500 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ app.assessment.credit_score }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">-</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ app.created_at|date:"d.m.Y" }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'application_detail' app.pk %}" class="btn btn-outline-primary" title="Толық ақпарат">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if not app.assessment %}
+                                    <a href="{% url 'assess_application' app.pk %}" class="btn btn-outline-success" title="Бағалау">
+                                        <i class="bi bi-calculator"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'application_edit' app.pk %}" class="btn btn-outline-warning" title="Өңдеу">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'application_delete' app.pk %}" class="btn btn-outline-danger" title="Жою">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="10" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox display-4 d-block mb-3"></i>
+                                <h5>Несие өтініштері табылмады</h5>
+                                <p>Жаңа өтініш жасау үшін төмендегі батырманы басыңыз</p>
+                                <a href="{% url 'application_create' %}" class="btn btn-primary">
+                                    <i class="bi bi-file-plus me-2"></i>Өтініш жасау
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

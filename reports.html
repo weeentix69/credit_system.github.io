@@ -1,0 +1,255 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}Есептер - Несие Қабілеттілігін Бағалау Жүйесі{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-0"><i class="bi bi-graph-up me-2"></i>Есептер және аналитика</h2>
+                <p class="text-muted mb-0">Жүйенің статистикалық көрсеткіштері</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Негізгі көрсеткіштер -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon bg-primary me-3">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Жалпы клиенттер</h6>
+                        <h3 class="mb-0 fw-bold">{{ total_clients }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card warning h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon bg-warning me-3">
+                        <i class="bi bi-file-text"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Несие өтініштері</h6>
+                        <h3 class="mb-0 fw-bold">{{ total_applications }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card success h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon bg-success me-3">
+                        <i class="bi bi-calculator"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Орташа ұпай</h6>
+                        <h3 class="mb-0 fw-bold">{{ avg_credit_score }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card info h-100" style="border-left-color: #17a2b8;">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon bg-info me-3">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Соңғы 30 күн</h6>
+                        <h3 class="mb-0 fw-bold">{{ recent_applications }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Диаграммалар -->
+    <div class="row">
+        <!-- Мәртебе бойынша -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Мәртебе бойынша</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Тәуекел деңгейі бойынша -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Тәуекел деңгейі</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="riskChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Несие түрі бойынша -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Несие түрі бойынша</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Толық статистика -->
+    <div class="row mt-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Мәртебе бойынша бөлу</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Мәртебе</th>
+                                <th class="text-end">Саны</th>
+                                <th class="text-end">%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in status_stats %}
+                            <tr>
+                                <td>
+                                    {% if stat.status == 'approved' %}
+                                        <span class="badge bg-success">Бекітілді</span>
+                                    {% elif stat.status == 'rejected' %}
+                                        <span class="badge bg-danger">Бас тартылды</span>
+                                    {% elif stat.status == 'pending' %}
+                                        <span class="badge bg-warning text-dark">Қаралуда</span>
+                                    {% else %}
+                                        <span class="badge bg-info">{{ stat.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-bold">{{ stat.count }}</td>
+                                <td class="text-end">
+                                    {% widthratio stat.count total_applications 100 %}%
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center py-3 text-muted">Деректер жоқ</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Несие түрі бойынша</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Несие түрі</th>
+                                <th class="text-end">Саны</th>
+                                <th class="text-end">Жалпы сома</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in type_stats %}
+                            <tr>
+                                <td>{{ stat.credit_type }}</td>
+                                <td class="text-end fw-bold">{{ stat.count }}</td>
+                                <td class="text-end">{{ stat.total_amount|floatformat:0 }} ₸</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center py-3 text-muted">Деректер жоқ</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Мәртебе диаграммасы
+    var statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'pie',
+        data: {
+            labels: [{% for stat in status_stats %}'{{ stat.status }}',{% endfor %}],
+            datasets: [{
+                data: [{% for stat in status_stats %}{{ stat.count }},{% endfor %}],
+                backgroundColor: ['#28a745', '#dc3545', '#ffc107', '#17a2b8']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // Тәуекел диаграммасы
+    var riskCtx = document.getElementById('riskChart').getContext('2d');
+    new Chart(riskCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for stat in risk_stats %}'{{ stat.risk_level }}',{% endfor %}],
+            datasets: [{
+                data: [{% for stat in risk_stats %}{{ stat.count }},{% endfor %}],
+                backgroundColor: ['#28a745', '#17a2b8', '#ffc107', '#dc3545']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // Түр диаграммасы
+    var typeCtx = document.getElementById('typeChart').getContext('2d');
+    new Chart(typeCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for stat in type_stats %}'{{ stat.credit_type }}',{% endfor %}],
+            datasets: [{
+                label: 'Өтініштер саны',
+                data: [{% for stat in type_stats %}{{ stat.count }},{% endfor %}],
+                backgroundColor: '#28a745'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+</script>
+{% endblock %}

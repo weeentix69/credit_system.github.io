@@ -1,0 +1,292 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}{{ client.full_name }} - Клиент туралы ақпарат{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-2">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Басты бет</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'client_list' %}">Клиенттер</a></li>
+                        <li class="breadcrumb-item active">{{ client.full_name }}</li>
+                    </ol>
+                </nav>
+                <h2 class="mb-0">
+                    <i class="bi bi-person-circle me-2"></i>{{ client.full_name }}
+                </h2>
+                <p class="text-muted mb-0">Клиент ID: {{ client.id }} | ЖСН: {{ client.iin }}</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="btn-group">
+                    <a href="{% url 'client_edit' client.pk %}" class="btn btn-warning">
+                        <i class="bi bi-pencil me-2"></i>Өңдеу
+                    </a>
+                    <a href="{% url 'application_create' %}" class="btn btn-success">
+                        <i class="bi bi-file-plus me-2"></i>Несие өтініші
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <!-- Негізгі ақпарат -->
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-person me-2"></i>Жеке ақпарат</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="text-muted">Туған күні:</td>
+                            <td class="text-end fw-bold">{{ client.birth_date|date:"d.m.Y" }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Жасы:</td>
+                            <td class="text-end fw-bold">{{ client.age }} жас</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Отбасылық жағдайы:</td>
+                            <td class="text-end fw-bold">{{ client.get_marital_status_display }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Білімі:</td>
+                            <td class="text-end fw-bold">{{ client.get_education_display }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Бағынушылар:</td>
+                            <td class="text-end fw-bold">{{ client.dependents_count }} адам</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-telephone me-2"></i>Байланыс</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <i class="bi bi-phone me-2 text-primary"></i>{{ client.phone }}
+                    </p>
+                    {% if client.email %}
+                    <p class="mb-2">
+                        <i class="bi bi-envelope me-2 text-primary"></i>{{ client.email }}
+                    </p>
+                    {% endif %}
+                    <p class="mb-0">
+                        <i class="bi bi-geo-alt me-2 text-primary"></i>{{ client.city }}, {{ client.address|truncatechars:40 }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-house me-2"></i>Мүлік</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Жылжымайтын мүлік:</span>
+                        {% if client.has_property %}
+                            <span class="badge bg-success"><i class="bi bi-check-lg"></i> Бар</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Жоқ</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Көлік құралы:</span>
+                        {% if client.has_vehicle %}
+                            <span class="badge bg-success"><i class="bi bi-check-lg"></i> Бар</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Жоқ</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Жұмыс және табыс -->
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="bi bi-briefcase me-2"></i>Жұмыс туралы</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="text-muted">Жұмыс түрі:</td>
+                            <td class="text-end fw-bold">{{ client.get_employment_type_display }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Жұмыс орны:</td>
+                            <td class="text-end fw-bold">{{ client.workplace|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Лауазымы:</td>
+                            <td class="text-end fw-bold">{{ client.position|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Жұмыс өтілі:</td>
+                            <td class="text-end fw-bold">{{ client.work_experience_years }} жыл</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Табыс</h5>
+                </div>
+                <div class="card-body text-center">
+                    <h3 class="text-danger fw-bold">{{ client.monthly_income|floatformat:0 }} ₸</h3>
+                    <p class="text-muted mb-0">Айлық табысы</p>
+                    
+                    <hr>
+                    
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h5 class="text-primary fw-bold">{{ client.credit_applications.count }}</h5>
+                            <small class="text-muted">Несие өтініштері</small>
+                        </div>
+                        <div class="col-6">
+                            <h5 class="text-success fw-bold">
+                                {{ client.credit_applications.filter.status="approved"|length|default:"0" }}
+                            </h5>
+                            <small class="text-muted">Бекітілген</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Несие өтініштері -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>Несие өтініштері</h5>
+                    <a href="{% url 'application_create' %}" class="btn btn-sm btn-light">
+                        <i class="bi bi-plus-lg"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    {% if applications %}
+                        <div class="list-group list-group-flush">
+                            {% for app in applications %}
+                            <a href="{% url 'application_detail' app.pk %}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">№{{ app.id }} - {{ app.get_credit_type_display }}</h6>
+                                    <small>{{ app.created_at|date:"d.m.Y" }}</small>
+                                </div>
+                                <p class="mb-1">
+                                    <strong>{{ app.amount|floatformat:0 }} ₸</strong> 
+                                    <span class="text-muted">({{ app.term_months }} ай)</span>
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    {% if app.status == 'approved' %}
+                                        <span class="badge bg-success">Бекітілді</span>
+                                    {% elif app.status == 'rejected' %}
+                                        <span class="badge bg-danger">Бас тартылды</span>
+                                    {% elif app.status == 'pending' %}
+                                        <span class="badge bg-warning text-dark">Қаралуда</span>
+                                    {% else %}
+                                        <span class="badge bg-info">{{ app.get_status_display }}</span>
+                                    {% endif %}
+                                    
+                                    {% if app.assessment %}
+                                        <span class="badge bg-primary">Ұпай: {{ app.assessment.credit_score }}</span>
+                                    {% endif %}
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                            <p>Несие өтініштері жоқ</p>
+                            <a href="{% url 'application_create' %}" class="btn btn-primary btn-sm">
+                                Өтініш жасау
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Төлем тарихы -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Төлем тарихы</h5>
+                </div>
+                <div class="card-body">
+                    {% if payment_history %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Несие беруші</th>
+                                        <th>Түрі</th>
+                                        <th>Сомасы</th>
+                                        <th>Мерзімі</th>
+                                        <th>Төлем мәртебесі</th>
+                                        <th>Кешіктірулер</th>
+                                        <th>Мерзімі</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for payment in payment_history %}
+                                    <tr>
+                                        <td>{{ payment.creditor_name }}</td>
+                                        <td>{{ payment.credit_type }}</td>
+                                        <td>{{ payment.amount|floatformat:0 }} ₸</td>
+                                        <td>{{ payment.term_months }} ай</td>
+                                        <td>
+                                            {% if payment.payment_status == 'on_time' %}
+                                                <span class="badge bg-success">Уақытында</span>
+                                            {% elif payment.payment_status == 'late' %}
+                                                <span class="badge bg-warning text-dark">Кешіктірілді</span>
+                                            {% elif payment.payment_status == 'missed' %}
+                                                <span class="badge bg-danger">Төленбеді</span>
+                                            {% else %}
+                                                <span class="badge bg-info">Ішінара</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if payment.delays_count > 0 %}
+                                                <span class="text-danger">{{ payment.delays_count }} рет ({{ payment.max_delay_days }} күн)</span>
+                                            {% else %}
+                                                <span class="text-success">Жоқ</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if payment.is_active %}
+                                                <span class="badge bg-primary">Белсенді</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Жабық</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                            <p>Төлем тарихы жоқ</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

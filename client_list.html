@@ -1,0 +1,116 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}Клиенттер - Несие Қабілеттілігін Бағалау Жүйесі{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-0"><i class="bi bi-people me-2"></i>Клиенттер тізімі</h2>
+                <p class="text-muted mb-0">Барлық клиенттерді қарау және басқару</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'client_create' %}" class="btn btn-primary">
+                    <i class="bi bi-person-plus me-2"></i>Жаңа клиент
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Іздеу -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-10">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" name="search" 
+                               placeholder="Аты, тегі, ЖСН немесе телефон бойынша іздеу..."
+                               value="{{ search_query }}">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Іздеу</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Клиенттер кестесі -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Барлық клиенттер ({{ clients|length }})</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Аты-жөні</th>
+                            <th>ЖСН</th>
+                            <th>Телефон</th>
+                            <th>Табысы</th>
+                            <th>Жұмыс орны</th>
+                            <th>Өтініштер</th>
+                            <th>Әрекеттер</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in clients %}
+                        <tr>
+                            <td>{{ client.id }}</td>
+                            <td>
+                                <a href="{% url 'client_detail' client.pk %}" class="text-decoration-none fw-bold">
+                                    {{ client.full_name }}
+                                </a>
+                            </td>
+                            <td><code>{{ client.iin }}</code></td>
+                            <td>{{ client.phone }}</td>
+                            <td>{{ client.monthly_income|floatformat:0 }} ₸</td>
+                            <td>
+                                {% if client.workplace %}
+                                    {{ client.workplace|truncatechars:25 }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ client.credit_applications.count }}</span>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'client_detail' client.pk %}" class="btn btn-outline-primary" title="Толық ақпарат">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{% url 'client_edit' client.pk %}" class="btn btn-outline-warning" title="Өңдеу">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'client_delete' client.pk %}" class="btn btn-outline-danger" title="Жою">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox display-4 d-block mb-3"></i>
+                                <h5>Клиенттер табылмады</h5>
+                                <p>Жаңа клиент қосу үшін төмендегі батырманы басыңыз</p>
+                                <a href="{% url 'client_create' %}" class="btn btn-primary">
+                                    <i class="bi bi-person-plus me-2"></i>Клиент қосу
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

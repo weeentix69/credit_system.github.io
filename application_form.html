@@ -1,0 +1,198 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}{% if application %}Өтінішті өңдеу{% else %}Жаңа несие өтініші{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-2">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Басты бет</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'application_list' %}">Несие өтініштері</a></li>
+                        <li class="breadcrumb-item active">
+                            {% if application %}Өңдеу{% else %}Жаңа өтініш{% endif %}
+                        </li>
+                    </ol>
+                </nav>
+                <h2 class="mb-0">
+                    <i class="bi bi-file-{% if application %}gear{% else %}plus{% endif %} me-2"></i>
+                    {% if application %}Өтінішті өңдеу{% else %}Жаңа несие өтініші{% endif %}
+                </h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <form method="post" class="needs-validation" novalidate>
+                {% csrf_token %}
+                
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Несие ақпараты</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if not application %}
+                        <div class="mb-3">
+                            <label class="form-label">Клиент <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg" name="client" required>
+                                <option value="">Клиентті таңдаңыз</option>
+                                {% for client in clients %}
+                                    <option value="{{ client.pk }}">{{ client.full_name }} ({{ client.iin }})</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">
+                                <a href="{% url 'client_create' %}" target="_blank">
+                                    <i class="bi bi-plus-circle me-1"></i>Жаңа клиент қосу
+                                </a>
+                            </small>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Несие түрі <span class="text-danger">*</span></label>
+                            <select class="form-select" name="credit_type" required>
+                                {% for value, label in credit_type_choices %}
+                                    <option value="{{ value }}" {% if application.credit_type == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Сомасы (теңге) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="amount" id="amount" min="10000"
+                                       value="{{ application.amount|default:'' }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Мерзімі (ай) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="term_months" id="term_months" min="1" max="360"
+                                       value="{{ application.term_months|default:12 }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Мақсаты <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="purpose" rows="3" required>{{ application.purpose|default:'' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Айлық төлем есептегіші -->
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-calculator me-2"></i>Айлық төлем есептегіші</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="text-center p-3 bg-light rounded">
+                                    <h6 class="text-muted">Айлық төлем</h6>
+                                    <h4 class="text-primary mb-0" id="monthly_payment">-</h4>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-3 bg-light rounded">
+                                    <h6 class="text-muted">Жалпы төлем</h6>
+                                    <h4 class="text-success mb-0" id="total_payment">-</h4>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-3 bg-light rounded">
+                                    <h6 class="text-muted">Үстеме</h6>
+                                    <h4 class="text-warning mb-0" id="overpayment">-</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <button type="button" class="btn btn-outline-info" id="calculateBtn">
+                                <i class="bi bi-calculator me-2"></i>Есептеу
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Батырмалар -->
+                <div class="d-flex justify-content-between mb-5">
+                    <a href="{% url 'application_list' %}" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-arrow-left me-2"></i>Артқа
+                    </a>
+                    <div>
+                        <button type="reset" class="btn btn-outline-warning btn-lg me-2">
+                            <i class="bi bi-arrow-counterclockwise me-2"></i>Тазарту
+                        </button>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-lg me-2"></i>{% if application %}Сақтау{% else %}Жасау{% endif %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Айлық төлемді есептеу
+    document.getElementById('calculateBtn').addEventListener('click', function() {
+        var amount = document.getElementById('amount').value;
+        var term = document.getElementById('term_months').value;
+        
+        if (!amount || !term) {
+            alert('Сома және мерзімді енгізіңіз');
+            return;
+        }
+        
+        fetch(`/api/calculate-payment/?amount=${amount}&term=${term}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('monthly_payment').textContent = 
+                        new Intl.NumberFormat('kk-KZ').format(data.monthly_payment) + ' ₸';
+                    document.getElementById('total_payment').textContent = 
+                        new Intl.NumberFormat('kk-KZ').format(data.total_payment) + ' ₸';
+                    document.getElementById('overpayment').textContent = 
+                        new Intl.NumberFormat('kk-KZ').format(data.overpayment) + ' ₸';
+                } else {
+                    alert('Есептеу қатесі: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Жергілікті есептеу
+                var monthlyRate = 0.18 / 12;
+                var monthlyPayment = amount * (monthlyRate * Math.pow(1 + monthlyRate, term)) / 
+                                     (Math.pow(1 + monthlyRate, term) - 1);
+                var totalPayment = monthlyPayment * term;
+                var overpayment = totalPayment - amount;
+                
+                document.getElementById('monthly_payment').textContent = 
+                    new Intl.NumberFormat('kk-KZ').format(monthlyPayment.toFixed(2)) + ' ₸';
+                document.getElementById('total_payment').textContent = 
+                    new Intl.NumberFormat('kk-KZ').format(totalPayment.toFixed(2)) + ' ₸';
+                document.getElementById('overpayment').textContent = 
+                    new Intl.NumberFormat('kk-KZ').format(overpayment.toFixed(2)) + ' ₸';
+            });
+    });
+    
+    // Форма валидациясы
+    (function() {
+        'use strict';
+        var forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+</script>
+{% endblock %}

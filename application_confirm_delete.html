@@ -1,0 +1,47 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}Несие өтінішін жою - №{{ application.id }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white text-center">
+                    <i class="bi bi-exclamation-triangle display-4 mb-3 d-block"></i>
+                    <h3 class="mb-0">Несие өтінішін жою</h3>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <p class="lead">
+                        Сіз <strong>№{{ application.id }}</strong> несие өтінішін жойғыңыз келетініне сенімдісіз бе?
+                    </p>
+                    
+                    <div class="alert alert-info">
+                        <p class="mb-1"><strong>Клиент:</strong> {{ application.client.full_name }}</p>
+                        <p class="mb-1"><strong>Сомасы:</strong> {{ application.amount|floatformat:0 }} ₸</p>
+                        <p class="mb-0"><strong>Мерзімі:</strong> {{ application.term_months }} ай</p>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Назар!</strong> Бұл әрекетті қайтару мүмкін емес. 
+                        Егер бағалау жасалған болса, ол да жойылады.
+                    </div>
+                    
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'application_detail' application.pk %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-x-lg me-2"></i>Бас тарту
+                            </a>
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="bi bi-trash me-2"></i>Жою
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

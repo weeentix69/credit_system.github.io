@@ -1,0 +1,248 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}{% if client %}{{ client.full_name }} - Өңдеу{% else %}Жаңа клиент{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-2">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Басты бет</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'client_list' %}">Клиенттер</a></li>
+                        <li class="breadcrumb-item active">
+                            {% if client %}Өңдеу{% else %}Жаңа клиент{% endif %}
+                        </li>
+                    </ol>
+                </nav>
+                <h2 class="mb-0">
+                    <i class="bi bi-person-{% if client %}gear{% else %}plus{% endif %} me-2"></i>
+                    {% if client %}{{ client.full_name }} - Өңдеу{% else %}Жаңа клиент{% endif %}
+                </h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <form method="post" class="needs-validation" novalidate>
+        {% csrf_token %}
+        
+        <div class="row">
+            <!-- Жеке ақпарат -->
+            <div class="col-lg-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-person me-2"></i>Жеке ақпарат</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Тегі <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="last_name" 
+                                       value="{{ client.last_name|default:'' }}" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Аты <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="first_name" 
+                                       value="{{ client.first_name|default:'' }}" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Әкесінің аты</label>
+                                <input type="text" class="form-control" name="middle_name" 
+                                       value="{{ client.middle_name|default:'' }}">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">ЖСН (ИИН) <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="iin" maxlength="12"
+                                       value="{{ client.iin|default:'' }}" 
+                                       {% if client %}readonly{% endif %} required>
+                                {% if client %}
+                                    <small class="text-muted">ЖСН өзгертуге болмайды</small>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Туған күні <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="birth_date"
+                                       value="{{ client.birth_date|date:'Y-m-d'|default:'' }}" 
+                                       {% if client %}readonly{% endif %} required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Телефон <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" name="phone"
+                                       value="{{ client.phone|default:'' }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" name="email"
+                                       value="{{ client.email|default:'' }}">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Отбасылық жағдайы <span class="text-danger">*</span></label>
+                            <select class="form-select" name="marital_status" required>
+                                {% for value, label in marital_status_choices %}
+                                    <option value="{{ value }}" {% if client.marital_status == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Білімі <span class="text-danger">*</span></label>
+                            <select class="form-select" name="education" required>
+                                {% for value, label in education_choices %}
+                                    <option value="{{ value }}" {% if client.education == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Мекен-жай -->
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-geo-alt me-2"></i>Мекен-жай</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Қала <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="city"
+                                   value="{{ client.city|default:'' }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Мекен-жайы <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="address" rows="3" required>{{ client.address|default:'' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Жұмыс және табыс -->
+            <div class="col-lg-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-briefcase me-2"></i>Жұмыс және табыс</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Жұмыс түрі <span class="text-danger">*</span></label>
+                            <select class="form-select" name="employment_type" required>
+                                {% for value, label in employment_type_choices %}
+                                    <option value="{{ value }}" {% if client.employment_type == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Жұмыс орны</label>
+                            <input type="text" class="form-control" name="workplace"
+                                   value="{{ client.workplace|default:'' }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Лауазымы</label>
+                            <input type="text" class="form-control" name="position"
+                                   value="{{ client.position|default:'' }}">
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Жұмыс өтілі (жыл) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="work_experience_years" min="0"
+                                       value="{{ client.work_experience_years|default:0 }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Айлық табысы (₸) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="monthly_income" min="0"
+                                       value="{{ client.monthly_income|default:'' }}" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Мүлік -->
+                <div class="card mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-house me-2"></i>Мүлік және отбасы</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="has_property" id="has_property"
+                                           {% if client.has_property %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_property">
+                                        Жылжымайтын мүлік бар
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="has_vehicle" id="has_vehicle"
+                                           {% if client.has_vehicle %}checked{% endif %}>
+                                    <label class="form-check-label" for="has_vehicle">
+                                        Көлік құралы бар
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Бағынушы адамдар саны</label>
+                            <input type="number" class="form-control" name="dependents_count" min="0"
+                                   value="{{ client.dependents_count|default:0 }}">
+                            <small class="text-muted">Балалар, асыраудағы адамдар</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Батырмалар -->
+        <div class="d-flex justify-content-between mb-5">
+            <a href="{% url 'client_list' %}" class="btn btn-outline-secondary btn-lg">
+                <i class="bi bi-arrow-left me-2"></i>Артқа
+            </a>
+            <div>
+                <button type="reset" class="btn btn-outline-warning btn-lg me-2">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>Тазарту
+                </button>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-check-lg me-2"></i>{% if client %}Сақтау{% else %}Қосу{% endif %}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Форма валидациясы
+    (function() {
+        'use strict';
+        var forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+</script>
+{% endblock %}

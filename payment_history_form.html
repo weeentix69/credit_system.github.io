@@ -1,0 +1,158 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}Төлем тарихын қосу{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-2">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Басты бет</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'payment_history_list' %}">Төлем тарихы</a></li>
+                        <li class="breadcrumb-item active">Жаңа жазба</li>
+                    </ol>
+                </nav>
+                <h2 class="mb-0">
+                    <i class="bi bi-plus-circle me-2"></i>Төлем тарихын қосу
+                </h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <form method="post" class="needs-validation" novalidate>
+                {% csrf_token %}
+                
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-person me-2"></i>Клиент</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Клиент <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg" name="client" required>
+                                <option value="">Клиентті таңдаңыз</option>
+                                {% for client in clients %}
+                                    <option value="{{ client.pk }}">{{ client.full_name }} ({{ client.iin }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>Несие ақпараты</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Несие беруші <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="creditor_name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Несие түрі <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="credit_type" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Сомасы (теңге) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="amount" min="0" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Мерзімі (ай) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="term_months" min="1" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Басталған күні <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="start_date" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Аяқталған күні</label>
+                                <input type="date" class="form-control" name="end_date">
+                                <small class="text-muted">Егер несие аяқталған болса</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Төлем ақпараты</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Төлем мәртебесі <span class="text-danger">*</span></label>
+                            <select class="form-select" name="payment_status" required>
+                                {% for value, label in payment_status_choices %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Кешіктірулер саны</label>
+                                <input type="number" class="form-control" name="delays_count" min="0" value="0">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Ең ұзақ кешіктіру (күн)</label>
+                                <input type="number" class="form-control" name="max_delay_days" min="0" value="0">
+                            </div>
+                        </div>
+                        
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active">
+                            <label class="form-check-label" for="is_active">
+                                Белсенді несие
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Батырмалар -->
+                <div class="d-flex justify-content-between mb-5">
+                    <a href="{% url 'payment_history_list' %}" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-arrow-left me-2"></i>Артқа
+                    </a>
+                    <div>
+                        <button type="reset" class="btn btn-outline-warning btn-lg me-2">
+                            <i class="bi bi-arrow-counterclockwise me-2"></i>Тазарту
+                        </button>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-lg me-2"></i>Қосу
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Форма валидациясы
+    (function() {
+        'use strict';
+        var forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+</script>
+{% endblock %}

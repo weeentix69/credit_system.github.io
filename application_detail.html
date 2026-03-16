@@ -1,0 +1,281 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}Несие өтініші №{{ application.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-2">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}">Басты бет</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'application_list' %}">Несие өтініштері</a></li>
+                        <li class="breadcrumb-item active">№{{ application.id }}</li>
+                    </ol>
+                </nav>
+                <h2 class="mb-0">
+                    <i class="bi bi-file-text me-2"></i>Несие өтініші №{{ application.id }}
+                </h2>
+                <p class="text-muted mb-0">{{ application.client.full_name }}</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="btn-group">
+                    {% if not assessment %}
+                    <a href="{% url 'assess_application' application.pk %}" class="btn btn-success">
+                        <i class="bi bi-calculator me-2"></i>Бағалау
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'application_edit' application.pk %}" class="btn btn-warning">
+                        <i class="bi bi-pencil me-2"></i>Өңдеу
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <!-- Негізгі ақпарат -->
+        <div class="col-lg-6">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Негізгі ақпарат</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="text-muted">Клиент:</td>
+                            <td class="text-end fw-bold">
+                                <a href="{% url 'client_detail' application.client.pk %}">
+                                    {{ application.client.full_name }}
+                                </a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Несие түрі:</td>
+                            <td class="text-end fw-bold">{{ application.get_credit_type_display }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Сомасы:</td>
+                            <td class="text-end fw-bold text-primary fs-5">{{ application.amount|floatformat:0 }} ₸</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Мерзімі:</td>
+                            <td class="text-end fw-bold">{{ application.term_months }} ай</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Айлық төлем:</td>
+                            <td class="text-end fw-bold">{{ application.monthly_payment|floatformat:0 }} ₸</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Мақсаты:</td>
+                            <td class="text-end">{{ application.purpose }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Мәртебе:</td>
+                            <td class="text-end">
+                                {% if application.status == 'approved' %}
+                                    <span class="badge bg-success fs-6">Бекітілді</span>
+                                {% elif application.status == 'rejected' %}
+                                    <span class="badge bg-danger fs-6">Бас тартылды</span>
+                                {% elif application.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark fs-6">Қаралуда</span>
+                                {% else %}
+                                    <span class="badge bg-info fs-6">{{ application.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Құрылған:</td>
+                            <td class="text-end">{{ application.created_at|date:"d.m.Y H:i" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Клиент қысқаша -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-person me-2"></i>Клиент туралы қысқаша</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">Жасы</p>
+                            <p class="fw-bold">{{ application.client.age }} жас</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">Табысы</p>
+                            <p class="fw-bold">{{ application.client.monthly_income|floatformat:0 }} ₸</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">Жұмыс өтілі</p>
+                            <p class="fw-bold">{{ application.client.work_experience_years }} жыл</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">Жұмыс түрі</p>
+                            <p class="fw-bold">{{ application.client.get_employment_type_display }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Бағалау нәтижесі -->
+        <div class="col-lg-6">
+            {% if assessment %}
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-check-circle me-2"></i>Бағалау нәтижесі</h5>
+                    <a href="{% url 'recalculate_assessment' assessment.pk %}" class="btn btn-sm btn-light">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Қайта есептеу
+                    </a>
+                </div>
+                <div class="card-body text-center">
+                    <!-- Ұпай шеңбері -->
+                    <div class="score-circle 
+                        {% if assessment.credit_score >= 800 %}score-excellent
+                        {% elif assessment.credit_score >= 650 %}score-good
+                        {% elif assessment.credit_score >= 500 %}score-fair
+                        {% else %}score-poor{% endif %}
+                        mb-3">
+                        {{ assessment.credit_score }}
+                    </div>
+                    <h4 class="mb-3">
+                        {% if assessment.risk_level == 'low' %}
+                            <span class="badge bg-success">Төмен тәуекел</span>
+                        {% elif assessment.risk_level == 'medium' %}
+                            <span class="badge bg-info">Орташа тәуекел</span>
+                        {% elif assessment.risk_level == 'high' %}
+                            <span class="badge bg-warning text-dark">Жоғары тәуекел</span>
+                        {% else %}
+                            <span class="badge bg-danger">Өте жоғары тәуекел</span>
+                        {% endif %}
+                    </h4>
+                    
+                    <div class="alert 
+                        {% if assessment.decision == 'approve' %}alert-success
+                        {% elif assessment.decision == 'approve_with_conditions' %}alert-warning
+                        {% elif assessment.decision == 'reject' %}alert-danger
+                        {% else %}alert-info{% endif %}
+                        mb-4">
+                        <h5 class="alert-heading">
+                            <i class="bi bi-{% if assessment.decision == 'approve' %}check-circle
+                                {% elif assessment.decision == 'reject' %}x-circle
+                                {% else %}question-circle{% endif %} me-2"></i>
+                            {{ assessment.get_decision_display }}
+                        </h5>
+                    </div>
+
+                    <hr>
+
+                    <!-- Ұпайлар бөлінісі -->
+                    <h6 class="text-start mb-3">Ұпайлар бөлінісі:</h6>
+                    <div class="text-start">
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Табыс</span>
+                                <span class="fw-bold">{{ assessment.income_score }}/250</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-success" style="width: {{ assessment.income_score|div:250|mul:100 }}%"></div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Жұмыс</span>
+                                <span class="fw-bold">{{ assessment.employment_score }}/200</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-info" style="width: {{ assessment.employment_score|div:200|mul:100 }}%"></div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Несие тарихы</span>
+                                <span class="fw-bold">{{ assessment.credit_history_score }}/300</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-primary" style="width: {{ assessment.credit_history_score|div:300|mul:100 }}%"></div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Мүлік</span>
+                                <span class="fw-bold">{{ assessment.property_score }}/150</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-warning" style="width: {{ assessment.property_score|div:150|mul:100 }}%"></div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Жас</span>
+                                <span class="fw-bold">{{ assessment.age_score }}/100</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-secondary" style="width: {{ assessment.age_score|div:100|mul:100 }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Қосымша ақпарат -->
+                    <div class="row text-start">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">DTI (қарыз үстемесі)</p>
+                            <p class="fw-bold">{{ assessment.debt_to_income_ratio }}%</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">Ең жоғары несие</p>
+                            <p class="fw-bold">{{ assessment.max_credit_amount|floatformat:0 }} ₸</p>
+                        </div>
+                    </div>
+                    <div class="row text-start mt-2">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">Ұсынылған мөлшерлеме</p>
+                            <p class="fw-bold">{{ assessment.recommended_rate }}%</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">Бағаланған</p>
+                            <p class="fw-bold">{{ assessment.created_at|date:"d.m.Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Түсіндірме -->
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-chat-left-text me-2"></i>Түсіндірме</h5>
+                </div>
+                <div class="card-body">
+                    <p>{{ assessment.explanation }}</p>
+                    {% if assessment.recommendations %}
+                        <hr>
+                        <h6>Ұсыныстар:</h6>
+                        <p class="mb-0">{{ assessment.recommendations|linebreaks }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-calculator display-1 text-muted mb-3"></i>
+                    <h4>Бағалау жасалмаған</h4>
+                    <p class="text-muted">Несие өтінішін бағалау үшін төмендегі батырманы басыңыз</p>
+                    <a href="{% url 'assess_application' application.pk %}" class="btn btn-success btn-lg">
+                        <i class="bi bi-calculator me-2"></i>Бағалау
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

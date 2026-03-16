@@ -1,0 +1,101 @@
+{% extends 'credit_assessment/base.html' %}
+
+{% block title %}Төлем тарихы - Несие Қабілеттілігін Бағалау Жүйесі{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-0"><i class="bi bi-clock-history me-2"></i>Төлем тарихы</h2>
+                <p class="text-muted mb-0">Клиенттердің несие төлем тарихы</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'payment_history_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-2"></i>Төлем тарихын қосу
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Барлық жазбалар ({{ payments|length }})</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Клиент</th>
+                            <th>Несие беруші</th>
+                            <th>Түрі</th>
+                            <th>Сомасы</th>
+                            <th>Мерзімі</th>
+                            <th>Төлем мәртебесі</th>
+                            <th>Кешіктірулер</th>
+                            <th>Мәртебе</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'client_detail' payment.client.pk %}" class="text-decoration-none">
+                                    {{ payment.client.full_name }}
+                                </a>
+                            </td>
+                            <td>{{ payment.creditor_name }}</td>
+                            <td>{{ payment.credit_type }}</td>
+                            <td>{{ payment.amount|floatformat:0 }} ₸</td>
+                            <td>{{ payment.term_months }} ай</td>
+                            <td>
+                                {% if payment.payment_status == 'on_time' %}
+                                    <span class="badge bg-success">Уақытында төленді</span>
+                                {% elif payment.payment_status == 'late' %}
+                                    <span class="badge bg-warning text-dark">Кешіктірілді</span>
+                                {% elif payment.payment_status == 'missed' %}
+                                    <span class="badge bg-danger">Төленбеді</span>
+                                {% else %}
+                                    <span class="badge bg-info">Ішінара төленді</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if payment.delays_count > 0 %}
+                                    <span class="text-danger">
+                                        {{ payment.delays_count }} рет 
+                                        ({{ payment.max_delay_days }} күнге дейін)
+                                    </span>
+                                {% else %}
+                                    <span class="text-success">Жоқ</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if payment.is_active %}
+                                    <span class="badge bg-primary">Белсенді</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Жабық</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox display-4 d-block mb-3"></i>
+                                <h5>Төлем тарихы табылмады</h5>
+                                <p>Жаңа жазба қосу үшін төмендегі батырманы басыңыз</p>
+                                <a href="{% url 'payment_history_create' %}" class="btn btn-primary">
+                                    <i class="bi bi-plus-lg me-2"></i>Қосу
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
